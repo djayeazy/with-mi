@@ -1,0 +1,27 @@
+# With Mi monorepo — Rust workspace
+#
+# spikes/ 是 M0 的雛形，各自獨立建置，不屬於這個 workspace。
+[workspace]
+resolver = "2"
+members = [
+    "packages/protocol",
+    "apps/agent/core",
+    "apps/agent/app",
+]
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal", "process"] }
+axum = { version = "0.8", features = ["ws"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+withmi-protocol = { path = "packages/protocol" }

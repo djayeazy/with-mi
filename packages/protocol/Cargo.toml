@@ -1,0 +1,11 @@
+[package]
+name = "withmi-protocol"
+description = "With Mi 電腦端 Agent 與手機端之間的訊息格式（schema 版本 1）"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

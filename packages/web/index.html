@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>With Mi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- M2 CarPlay 模式，依線框「With Mi 線框」：Dock（連線、Dashboard、格狀頁、投射）＋ Dashboard／格狀頁／全螢幕詳情／夜間 -->
+<section id="unpaired" class="onboard" hidden>
+  <h1>With Mi</h1>
+  <p>在電腦上開啟 With Mi，按「配對新裝置」，再掃描 QR code。</p>
+  <button id="scan" class="primary">掃描 QR 配對</button>
+  <p id="pair-error" class="error" hidden></p>
+</section>
+
+<div id="app" hidden>
+  <nav id="dock" aria-label="Dock">
+    <div class="conn"><span id="dot" class="dot"></span><span id="conn-text">—</span></div>
+    <button id="nav-dash" class="dock-btn on" aria-label="Dashboard"></button>
+    <button id="nav-grid" class="dock-btn" aria-label="App 格狀頁"></button>
+    <button id="nav-cast" class="dock-btn" aria-label="全螢幕投射"></button>
+  </nav>
+
+  <main id="main">
+    <section id="dash" class="view">
+      <header class="vhead">
+        <div><span id="scene-name" class="name"></span><span id="scene-why" class="why"></span></div>
+        <div id="pager"></div>
+      </header>
+      <div id="stage"><div id="track"></div></div>
+    </section>
+    <section id="grid" class="view" hidden>
+      <header class="vhead"><span class="name">全部 Widget</span></header>
+      <div id="tiles" class="tiles"></div>
+    </section>
+  </main>
+
+  <section id="detail" hidden>
+    <header class="dhead">
+      <button id="back" class="back" aria-label="返回 Dashboard"></button>
+      <div><div id="detail-title" class="dtitle"></div><div id="detail-sub" class="dsub"></div></div>
+    </header>
+    <div id="detail-body"></div>
+  </section>
+
+  <div id="picker" class="sheet" hidden>
+    <div class="sheet-body">
+      <h2 id="picker-title" class="ptitle"></h2>
+      <div id="picker-list" class="plist"></div>
+      <button id="picker-cancel" class="ghost">取消</button>
+    </div>
+  </div>
+
+  <div id="guide" class="sheet" hidden>
+    <div class="sheet-body">
+      <h2 id="guide-title"></h2>
+      <ol id="guide-steps"></ol>
+      <p id="state-text">—</p>
+    </div>
+  </div>
+</div>
+
+<section id="night" class="off" aria-label="夜間時鐘">
+  <div id="night-clock" class="nclock">--:--</div>
+  <div id="night-date" class="ndate"></div>
+  <div class="nfoot"><span><i id="night-dot" class="dot"></i><span id="night-conn"></span></span><span>點一下喚醒</span></div>
+</section>
+
+<button id="debug-toggle" aria-label="debug"></button>
+<aside id="debug" hidden>
+  <pre id="debug-status"></pre>
+  <button id="unpair">解除配對</button>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>

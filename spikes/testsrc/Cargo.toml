@@ -1,0 +1,17 @@
+[package]
+name = "testsrc"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 0.3 合成測試畫面產生器。
+# 無依賴：只寫 raw I420 到 stdout，由 ffmpeg 負責 H.264 編碼。
+
+[[bin]]
+name = "testsrc-gen"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2

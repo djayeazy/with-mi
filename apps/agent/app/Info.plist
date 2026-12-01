@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>With Mi 把接下來的行程顯示在手機的行事曆卡片上，並在會議前提醒。</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>With Mi 把接下來的行程顯示在手機的行事曆卡片上，並在會議前提醒。</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>With Mi 讀取音樂 App 的播放狀態，並從手機控制播放。</string>
+</dict>
+</plist>

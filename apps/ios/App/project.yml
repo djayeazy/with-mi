@@ -1,0 +1,57 @@
+# With Mi iOS App（M1 1.5）— XcodeGen 規格
+#
+# 產生專案：cd apps/ios/App && xcodegen generate
+# 網頁（packages/web）以 folder reference 打包成 App 內的 web/，與 Android 共用。
+name: WithMi
+
+options:
+  bundleIdPrefix: tw.withmi
+  deploymentTarget:
+    iOS: "17.0"   # D-18：最低支援 iOS 17（已驗證的最低版本）
+  createIntermediateGroups: true
+
+packages:
+  WithMiKit:
+    path: ../WithMiKit
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""   # 填入你自己的 Apple Developer Team ID
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  WithMi:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: ../../../packages/web
+        name: web
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: WithMiKit
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: With Mi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIRequiresFullScreen: true
+        # 直向只給掃 QR 畫面用；看板畫面由 MainViewController 限定橫向
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortrait]
+        UIStatusBarHidden: true
+        NSLocalNetworkUsageDescription: With Mi 需要連線到同一個 Wi-Fi 裡的電腦，顯示電腦傳來的資訊與畫面。
+        NSBonjourServices: [_withmi._tcp]
+        NSCameraUsageDescription: 掃描電腦上的配對 QR code。
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tw.withmi.app
+        INFOPLIST_FILE: Sources/Info.plist

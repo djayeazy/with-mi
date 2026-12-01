@@ -1,0 +1,28 @@
+[package]
+name = "withmi-str0m-sender"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 0.3 — str0m 版最小 WebRTC 發送端。
+#
+# 刻意不使用 async runtime（tokio）：
+#   1. 少一個會影響 RSS 量測可比性的變因（Pion 版用 goroutine，兩邊都是「原生」併發模型）
+#   2. str0m 本身是 sans-IO，同步事件迴圈是它的原生用法
+#
+# 版本固定：str0m 的 SdpApi / Writer 介面在小版本間會變動。
+# 若第一次建置失敗，請看 BUILD-NOTES.md 的「版本敏感介面」清單。
+
+[[bin]]
+name = "str0m-sender"
+path = "src/main.rs"
+
+[dependencies]
+str0m = "0.6"
+tungstenite = "0.21"
+url = "2"
+serde_json = "1"
+
+[profile.release]
+opt-level = 2
+debug = 1          # 保留行號，RSS 異常成長時才查得出來源

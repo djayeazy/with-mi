@@ -1,0 +1,56 @@
+[package]
+name = "withmi-agent-core"
+description = "With Mi 電腦端 Agent 核心：WebSocket 伺服器、交握、配對、設定儲存（不含 Tauri UI，方便無頭測試）"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+withmi-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+axum.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
+futures-util = "0.3"
+getrandom = "0.3"
+sha2 = "0.10"
+base64 = "0.22"
+subtle = "2"
+uuid = { version = "1", features = ["v4"] }
+# TLS：自簽憑證 + 手機端以 SHA-256 指紋 pinning。用 ring 當加密後端，免 cmake／nasm
+rcgen = "0.14"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
+mdns-sd = "0.21"
+if-addrs = "0.13"
+qrcode = { version = "0.14", default-features = false }
+sysinfo = { version = "0.37", default-features = false, features = ["system", "disk", "network", "component"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+chrono = "0.4.45"
+str0m = { version = "=0.24.1", default-features = false, features = ["rust-crypto"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Foundation", "Win32_System_Performance"] }
+nvml-wrapper = "0.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-event-kit = "0.3"
+block2 = "0.6"
+# M3 視窗投射：ScreenCaptureKit 擷取＋VideoToolbox 硬體編碼
+objc2-core-foundation = "0.3"
+objc2-core-media = "0.3"
+objc2-core-video = "0.3"
+objc2-video-toolbox = "0.3"
+objc2-screen-capture-kit = "0.3"
+dispatch2 = "0.3"
+
+[dev-dependencies]
+tokio-tungstenite = { version = "0.27", features = ["rustls-tls-webpki-roots"] }
+tempfile = "3"

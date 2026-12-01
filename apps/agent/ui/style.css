@@ -1,0 +1,22 @@
+:root { color-scheme: light dark; --dim: #8e8e93; --accent: #0a84ff; --ok: #30d158; }
+body { font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; margin: 0; padding: 20px 24px; }
+h1 { margin: 0; font-size: 22px; }
+h2 { font-size: 15px; margin: 20px 0 8px; }
+.dim { color: var(--dim); font-size: 13px; }
+code { font-size: 11px; }
+ul { list-style: none; padding: 0; margin: 0 0 12px; }
+li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+li .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+li .dot.on { background: var(--ok); }
+li .name { flex: 1; }
+button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid rgba(128,128,128,.4); background: transparent; }
+button.primary { background: var(--accent); color: #fff; border: 0; }
+#qr { display: flex; justify-content: center; background: #fff; padding: 8px; border-radius: 8px; }
+#qr svg { width: 320px; height: 320px; }
+.row { display: flex; gap: 8px; align-items: center; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--dim); padding: 4px; }
+td { padding: 4px; }
+td input, td select { width: 100%; box-sizing: border-box; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 10px; }
+.field input, .field select, .field textarea { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(128,128,128,.4); background: transparent; }

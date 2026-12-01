@@ -1,0 +1,196 @@
+/* With Mi 設計系統（M2 2.1），依 Wei 的線框「With Mi 線框」（844×390 橫向）。
+   顏色語意：藍＝可點、灰白＝只讀、琥珀＝警告。true black 背景。
+   動畫只用 transform 與 opacity（Android 7 WebView 60fps 目標），不用 box-shadow／filter。 */
+:root {
+  --bg: #000;
+  --dock-bg: #0a0a0a;
+  --line: #1f1f1f;
+  --card: #141414;
+  --card-line: #232323;
+  --card-2: #1e1e1e;     /* 卡片內的次要按鈕底 */
+  --fg: #f2f2f2;         /* 主值 */
+  --fg-2: #c8c8c8;       /* 第一副值 */
+  --fg-3: #a8a8a8;
+  --dim: #8a8a8a;        /* 標題、第二副值、靜態標籤 */
+  --faint: #3a3a3a;      /* 未選的頁碼點、虛線框 */
+  --act: #5aa9ff;        /* 可互動 */
+  --act-bg: #16263a;     /* Dock 目前所在頁 */
+  --warn: #ffb547;
+  --warn-line: #4a3a1a;
+  --ok: #3ddc84;
+  --ok-dim: #2e7d52;
+  --bad: #ff453a;
+  --r: 18px;
+  --gap: 12px;
+  --touch: 72px;         /* Dock 按鈕（≥ 76 dp 規格見 m2-report 偏離說明） */
+  --num: Inter, Roboto, "SF Pro Display", -apple-system, sans-serif;
+}
+* { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg);
+  font-family: "Noto Sans TC", "PingFang TC", "Noto Sans CJK TC", -apple-system, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+
+/* ── 未配對 ── */
+.onboard { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.onboard h1 { font-size: 40px; margin: 8px 0; }
+.onboard p { color: var(--dim); font-size: 18px; max-width: 560px; }
+.primary { min-height: 76px; min-width: 240px; font-size: 22px; border-radius: 16px; background: var(--act); color: #000; font-weight: 600; }
+.error { color: var(--bad) !important; }
+
+/* ── 外框：左 Dock（固定 4 項）＋右主畫面 ── */
+#app { position: fixed; inset: 0; display: flex;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
+/* 左側安全區（瀏海、挖孔）併進 Dock，Dock 底色延伸到螢幕邊緣 */
+#dock { width: calc(92px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left) !important; flex: none; background: var(--dock-bg); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 12px; }
+.conn { height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--dim); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+.dot.connected { background: var(--ok); }
+.dot.trying { background: var(--warn); }
+.dock-btn { width: var(--touch); height: var(--touch); border-radius: 18px; color: #b5b5b5; display: flex; align-items: center; justify-content: center; }
+.dock-btn svg { width: 28px; height: 28px; }
+.dock-btn.on { background: var(--act-bg); color: var(--act); }
+#main { position: relative; flex: 1; min-width: 0; }
+.view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 14px 16px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.vhead { height: 18px; flex: none; display: flex; justify-content: space-between; align-items: center; }
+.vhead .name { font-size: 14px; font-weight: 500; }
+.vhead .why { font-size: 12px; color: var(--dim); margin-left: 10px; }
+#pager { display: flex; gap: 6px; }
+#pager i { width: 6px; height: 6px; border-radius: 3px; background: var(--faint); transition: transform .2s; }
+#pager i.on { width: 18px; background: var(--fg); }
+
+/* ── Dashboard：同一時間 1 大 2 小；Scene 橫向排列，左右滑切換 ── */
+#stage { touch-action: pan-y; position: relative; flex: 1; min-height: 0; overflow: hidden; margin: 0 -16px 0 -14px; }
+#track { height: 100%; display: flex; will-change: transform; }
+#track.anim { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+.scene { flex: none; width: 100%; height: 100%; padding: 0 16px 0 14px; display: grid; gap: var(--gap);
+  grid-template-columns: 1.65fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.scene > .card:first-child { grid-row: span 2; }
+
+/* ── 卡片：標題、1 個主值、最多 2 個副值 ── */
+.card { position: relative; overflow: hidden; min-height: 0; border-radius: var(--r); background: var(--card); border: 1px solid var(--card-line);
+  padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .12s, opacity .12s; }
+.card.press { transform: scale(.97); opacity: .85; }
+.card.warn { border-color: var(--warn-line); }
+.t { font-size: 13px; font-weight: 500; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 36px; font-weight: 600; line-height: 1; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m small { font-size: .55em; color: var(--dim); font-weight: 600; }
+.subs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.s1 { font-size: 15px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s2 { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.warn .badge, .hot .m, .hot .spark { color: var(--warn); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.top .r { font-size: 12px; color: var(--dim); white-space: nowrap; }
+.badge { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+
+/* 大卡 */
+.big { padding: 18px 22px; }
+.big .t { font-size: 14px; }
+.big .m { font-size: 84px; letter-spacing: -2px; }
+.big .m small { font-size: 36px; color: inherit; }
+.big .s1 { font-size: 24px; font-weight: 500; color: var(--fg); }
+.big .s2 { font-size: 15px; color: var(--fg-3); }
+.pair { display: flex; gap: 28px; font-size: 16px; color: var(--fg-2); }
+.pair b { font-family: var(--num); font-weight: 600; color: var(--fg); }
+.spark { width: 100%; height: 56px; display: block; }
+
+/* 投射（視訊模板）：.screen[data-cast] 放 <video>，沒畫面時顯示 .cmsg */
+.cast { justify-content: flex-start; gap: 10px; }
+.big.cast { padding: 14px; }
+.screen { flex: 1; min-height: 0; border-radius: 12px; border: 1px dashed var(--faint); display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(135deg, #181818 0, #181818 10px, #1c1c1c 10px, #1c1c1c 20px); font-size: 14px; color: var(--dim); }
+.card:not(.big) .screen { font-size: 12px; border-radius: 10px; }
+.screen[data-cast] { position: relative; overflow: hidden; }
+.screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.screen .cmsg { position: relative; padding: 0 16px; text-align: center; }
+.screen.live { border: 0; background: #000; }
+.screen.live .cmsg { display: none; }
+/* 還沒有畫面時不顯示 <video>：Android WebView 會畫預設的灰色播放鍵蓋住提示文字 */
+.screen:not(.live) video { visibility: hidden; }
+
+/* 媒體 */
+.media.big { flex-direction: row; align-items: center; gap: 18px; padding: 16px 18px; }
+.art { width: 150px; height: 150px; flex: none; border-radius: 14px; background: #1c1c1c center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); }
+.art.empty { border: 1px dashed var(--faint); }
+.minfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.track { font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card:not(.big) .track { font-size: 18px; }
+.bar { height: 4px; border-radius: 2px; background: #2a2a2a; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--fg); transform-origin: left; }
+.times { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 6px; }
+.ctrls { display: flex; gap: 14px; align-items: center; }
+.cb { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--card-2); color: var(--act); display: flex; align-items: center; justify-content: center; }
+.cb svg { width: 24px; height: 24px; }
+.cb.main { width: 68px; height: 68px; background: var(--act); color: #000; }
+.card:not(.big) .cb.main { width: 52px; height: 52px; }
+.cb.main svg { stroke-width: 2.2; }
+.row-play { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* 清單（大卡與詳情：行事曆、台股） */
+.list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.li { display: flex; align-items: baseline; gap: 12px; font-size: 18px; white-space: nowrap; }
+.li .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.li .v { font-family: var(--num); font-weight: 600; font-variant-numeric: tabular-nums; }
+.li .x { font-family: var(--num); font-size: 15px; color: var(--dim); min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 相簿 */
+.photo { padding: 0; }
+.photo .img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #1c1c1c center / cover no-repeat; transition: opacity .6s; }
+.photo .t { position: absolute; left: 16px; bottom: 12px; color: var(--fg); }
+
+/* ── 格狀頁：4×2 大圖示 ── */
+.tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.tile { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 15px; }
+.tile svg { width: 40px; height: 40px; color: var(--act); stroke-width: 1.6; }
+
+/* ── 全螢幕詳情（不顯示 Dock） ── */
+#detail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 3; padding: 14px 18px 18px 14px;
+  display: flex; flex-direction: column; gap: 12px; opacity: 0; transform: scale(.96); transition: transform .22s, opacity .22s; }
+#detail.show { opacity: 1; transform: none; }
+.dhead { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; }
+.back { width: 72px; height: 56px; border-radius: 16px; background: var(--card); color: var(--act); display: flex; align-items: center; justify-content: center; }
+.back svg { width: 26px; height: 26px; stroke-width: 2; }
+.dtitle { font-size: 18px; font-weight: 600; }
+.dsub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+#detail-body { flex: 1; min-height: 0; display: flex; }
+#detail-body > .card { flex: 1; }
+.cells { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.cell { flex-direction: row; align-items: center; padding: 14px 18px; }
+.cell .m { font-size: 44px; margin-top: 6px; }
+.cell .m small { font-size: 22px; }
+.cell .side { font-size: 14px; color: var(--fg-3); white-space: nowrap; }
+
+/* ── 夜間場景：只留大時鐘，灰字 ── */
+#night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; background: #000; color: var(--dim);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; transition: opacity 1.5s; }
+#night.off { opacity: 0; pointer-events: none; }
+.nclock { font-family: var(--num); font-size: 160px; font-weight: 300; line-height: 1; letter-spacing: -6px; font-variant-numeric: tabular-nums; }
+.ndate { font-size: 18px; }
+.nfoot { position: absolute; bottom: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; font-size: 12px; }
+.nfoot span { display: flex; align-items: center; gap: 6px; }
+.nfoot .dot.connected { background: var(--ok-dim); }
+
+/* ── 連線提示 ── */
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 5; }
+.sheet-body { background: var(--card); border: 1px solid var(--card-line); border-radius: 22px; padding: 20px 24px; width: 92%; max-width: 640px; max-height: 90%; overflow-y: auto; }
+.sheet h2 { font-size: 22px; margin: 0 0 14px; color: var(--warn); }
+.sheet h2.ptitle { color: var(--fg); font-size: 18px; }
+.plist { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.plist .tile { min-height: 96px; font-size: 14px; gap: 8px; }
+.plist .tile svg { width: 32px; height: 32px; }
+.plist .tile.cur { background: var(--act-bg); border-color: var(--act); }
+.ghost { margin-top: 12px; width: 100%; min-height: 56px; border-radius: 14px; background: var(--card-2); color: var(--act); font-size: 17px; }
+.sheet ol { font-size: 18px; line-height: 1.6; padding-left: 1.4em; }
+.sheet p { color: var(--dim); }
+
+/* ── debug 面板（右上角隱形按鈕） ── */
+#debug-toggle { position: fixed; top: 0; right: 0; width: 40px; height: 40px; opacity: 0; z-index: 9; }
+#debug { position: fixed; top: 12px; right: 12px; width: 360px; max-height: 80%; overflow: auto; z-index: 9;
+  background: rgba(28,28,30,.95); border-radius: 12px; padding: 12px; font-size: 12px; }
+#debug pre { white-space: pre-wrap; margin: 0 0 12px; }
+#debug button { min-height: 44px; width: 100%; border-radius: 8px; background: var(--bad); color: #fff; }
+.listcard { justify-content: flex-start; gap: 14px; }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>With Mi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="name">With Mi</h1>
+  <p class="dim">埠 <span id="port">—</span>・指紋 <code id="fp">—</code></p>
+</header>
+
+<section>
+  <h2>已配對的手機</h2>
+  <ul id="devices"><li class="dim">尚未配對任何手機</li></ul>
+  <button id="pair" class="primary">配對新裝置</button>
+</section>
+
+<section id="pairing" hidden>
+  <h2>用手機上的 With Mi 掃描</h2>
+  <div id="qr"></div>
+  <p class="dim">QR 在 <span id="countdown">120</span> 秒後失效。手機要和這台電腦連在同一個 Wi-Fi。</p>
+  <button id="close-pair">完成</button>
+</section>
+
+<section>
+  <h2>手機畫面版面</h2>
+  <p class="dim">每個場景固定 1 大 2 小。場景會依時間、音樂、CPU 自動切換，手機上左右滑可暫時切換。</p>
+  <table id="scenes"><thead><tr><th>場景</th><th>大卡</th><th>小卡 1</th><th>小卡 2</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section>
+  <h2>資料來源</h2>
+  <label class="field">中央氣象署 API key<input id="cwa" type="password" autocomplete="off" placeholder="opendata.cwa.gov.tw 會員取得"></label>
+  <label class="field">天氣地區<select id="county"></select></label>
+  <label class="field">行事曆 ICS 網址（一行一個）<textarea id="ics" rows="2" placeholder="https://calendar.google.com/…/basic.ics"></textarea></label>
+  <label class="row"><input type="checkbox" id="eventkit"> 同時讀取這台 Mac 的行事曆（第一次會跳權限詢問）</label>
+  <label class="field">台股自選股（逗號分隔；上櫃加 otc:，例如 otc:6488）<input id="stocks"></label>
+  <label class="field">相簿資料夾<input id="photos" placeholder="/Users/…/Pictures/相框"></label>
+  <label class="field">相簿換圖間隔（秒）<input id="interval" type="number" min="5"></label>
+  <div class="row"><button id="save" class="primary">儲存</button><span id="saved" class="dim"></span></div>
+</section>
+
+<section>
+  <h2>視窗投射</h2>
+  <p>目前：<span id="cast-now" class="dim">沒有投射</span></p>
+  <p class="dim">選一個視窗，手機的「視窗投射」卡片就會顯示它。第一次會請你允許螢幕錄製。</p>
+  <div class="row"><button id="cast-pick" class="primary">選擇視窗…</button><button id="cast-stop" hidden>停止投射</button></div>
+</section>
+
+<section>
+  <h2>一般</h2>
+  <label class="row"><input type="checkbox" id="autostart"> 登入時自動啟動 With Mi</label>
+</section>
+
+<script src="main.js"></script>
+</body>
+</html>

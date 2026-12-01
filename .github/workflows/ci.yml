@@ -1,0 +1,114 @@
+# With Mi CI（M1 1.7）
+#
+# 每次 push／PR：Rust workspace（macOS、Windows）、WithMiKit（Swift）與 Android kit（Kotlin）各含連真 Agent 的整合測試、iOS 與 Android App 建置。
+# macOS runner 在私有 repo 以 10 倍計算分鐘數：macOS job（Rust macOS、Swift、iOS）只在 PR 與手動觸發時跑，
+# 一般 push 只跑 Windows Rust 與 Android（Wei 2026-10-30）。
+# 推 tag（v*）時另由 release.yml 產出已簽章安裝檔。
+name: ci
+
+on:
+  push:
+    branches: [main, "feature/**", "spike/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # GitHub runner 的網路介面不保證支援 multicast
+  WITHMI_SKIP_MDNS: "1"
+
+jobs:
+  rust:
+    name: Rust（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'push' && '["windows-2025"]' || '["macos-15","windows-2025"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # tauri-build 在 cargo build 時就檢查 tauri.macos.conf.json 的 framework 存在
+      - name: mediaremote-adapter
+        if: runner.os == 'macOS'
+        run: scripts/p2/build-mediaremote.sh
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  swift:
+    name: WithMiKit（Swift）
+    if: github.event_name != 'push'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # 整合測試要連真的 Agent
+      - run: cargo build -p withmi-agent-core --bin withmi-agentd --locked
+      - run: swift test
+        working-directory: apps/ios/WithMiKit
+
+  ios:
+    name: iOS App（模擬器建置）
+    if: github.event_name != 'push'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: apps/ios/App
+      - name: 建置（模擬器、不簽章）
+        working-directory: apps/ios/App
+        run: >
+          xcodebuild -project WithMi.xcodeproj -scheme WithMi
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build
+
+  android:
+    name: Android（kit 測試＋App 建置）
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # kit 的整合測試要連真的 Agent
+      - run: cargo build -p withmi-agent-core --bin withmi-agentd --locked
+      - name: kit 測試與 debug APK
+        working-directory: apps/android
+        run: ./gradlew :kit:test :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: withmi-android-debug-apk
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      # M2 發佈門檻：Play 封閉測試軌道用的 AAB。設定 ANDROID_UPLOAD_KEYSTORE_BASE64 等 secrets 後才會簽章（H-25）
+      - name: 內測版 AAB
+        working-directory: apps/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          WITHMI_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          WITHMI_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          WITHMI_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export WITHMI_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          fi
+          ./gradlew :app:bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: withmi-android-aab
+          path: apps/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 量測期間不讓螢幕關掉；螢幕關掉 WebView 會被節流，fps 數據就不是真的 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!--
+        usesCleartextTraffic="true" 的理由：
+        原生層（OkHttp）要連 ws://192.168.50.x:8080/ws 這個明文 WebSocket。
+        Android 9（API 28）起預設禁止明文流量，不開這個旗標 OkHttp 會直接被擋。
+
+        注意這**不是** D-09 講的 mixed content 問題。
+        mixed content 是「https 頁面內的 ws: 連線」被瀏覽器安全模型擋掉，
+        跟這個旗標無關、也無法用這個旗標解決（這正是 D-09 要改走原生橋接的原因）。
+        這裡開的是 Android 平台層對原生 socket 的明文限制 —— 不同機制。
+        P0 雛形用明文；正式產品應改為 wss 或走配對後的加密通道。
+    -->
+    <application
+        android:label="With Mi P0"
+        android:supportsRtl="true"
+        android:hardwareAccelerated="true"
+        android:theme="@style/Theme.AppCompat.NoActionBar"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
+
+        <!-- 橫向固定：測試畫面是 16:9，直向會讓 <video> 被縮到很小，
+             條碼取樣的畫素精度跟著變差 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

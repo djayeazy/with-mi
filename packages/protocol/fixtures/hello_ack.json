@@ -1,0 +1,1 @@
+{"type":"hello_ack","protocol":1,"agent":{"agent_id":"0B9E7A44-1D2C-4F3E-9A8B-7C6D5E4F3A2B","agent_name":"Mac mini","agent_version":"0.1.0"},"caps":["pairing","telemetry"],"session_id":"s-1","heartbeat_ms":5000}

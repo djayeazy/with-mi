@@ -1,0 +1,90 @@
+# 推 tag（v*）時產出安裝檔（M1 1.7）
+#
+# macOS：簽章（Developer ID 取得前用 Apple Development，公證待 Developer ID）
+# Windows：NSIS 安裝檔，M1 可暫不簽章（OV 簽章在 M5）
+#
+# 需要的 GitHub secrets（見 docs/HUMAN_TODO.md H-12）：
+#   APPLE_CERTIFICATE            .p12 的 base64
+#   APPLE_CERTIFICATE_PASSWORD   .p12 密碼
+#   APPLE_SIGNING_IDENTITY       例：Apple Development: …（之後換 Developer ID Application: …）
+#   TAURI_SIGNING_PRIVATE_KEY    自動更新簽章私鑰（cargo tauri signer generate 產生）
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+    # workflow_dispatch 只能從預設分支（main）觸發；main 還沒有這支 workflow 前，用推這種分支名來試跑（一律不簽章）
+    branches: ["release-dryrun/**"]
+  workflow_dispatch:
+    inputs:
+      unsigned:
+        description: 不簽章試跑（secrets 還沒填時驗證建置流程用，H-12 前）
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    name: 安裝檔（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            args: --bundles app,dmg --target universal-apple-darwin
+          - os: windows-2025
+            args: --bundles nsis
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install tauri-cli --version "^2" --locked
+      - name: mediaremote-adapter（macOS 媒體，tauri.macos.conf.json 會打包進 App）
+        if: runner.os == 'macOS'
+        run: scripts/p2/build-mediaremote.sh
+      - name: 建置與簽章
+        working-directory: apps/agent/app
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          UNSIGNED: ${{ github.ref_type == 'branch' && (github.event_name == 'push' || inputs.unsigned) }}
+        # 自動更新簽章：公鑰在 apps/agent/app/updater.pub，私鑰只在 secrets（updater 上線在 M5）
+        # 不簽章試跑：清掉簽章變數（空字串也會讓 Tauri 嘗試匯入憑證），也不產 updater 檔
+        run: |
+          if [ "$UNSIGNED" = "true" ]; then
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            cargo tauri build ${{ matrix.args }}
+          else
+            # createUpdaterArtifacts 需要 plugins.updater.pubkey，否則 bundler 報「plugins > updater doesn't exist」（10-29 首次推 tag 時發現）。
+            # endpoints 留空：updater 外掛在 M5 才接上
+            cargo tauri build ${{ matrix.args }} --config "{\"bundle\":{\"createUpdaterArtifacts\":true},\"plugins\":{\"updater\":{\"pubkey\":\"$(cat updater.pub)\",\"endpoints\":[]}}}"
+          fi
+      - name: macOS 簽章驗證
+        if: runner.os == 'macOS'
+        env:
+          UNSIGNED: ${{ github.ref_type == 'branch' && (github.event_name == 'push' || inputs.unsigned) }}
+        # 不簽章試跑只記錄簽章資訊（會是 adhoc），不做嚴格驗證
+        run: |
+          APP=$(find target -name "With Mi.app" -path "*bundle/macos*" | head -1)
+          codesign -dv --verbose=4 "$APP" 2>&1 | tee codesign.txt
+          if [ "$UNSIGNED" != "true" ]; then codesign --verify --deep --strict "$APP"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: withmi-agent-${{ matrix.os }}${{ github.ref_type == 'branch' && (github.event_name == 'push' || inputs.unsigned) && '-unsigned' || '' }}
+          path: |
+            target/**/bundle/dmg/*.dmg
+            target/**/bundle/nsis/*.exe
+            target/**/bundle/macos/*.tar.gz
+            target/**/bundle/macos/*.sig
+            target/**/bundle/nsis/*.sig
+            codesign.txt
+          if-no-files-found: error
